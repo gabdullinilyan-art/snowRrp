@@ -1,0 +1,26 @@
+name: Build WinterAtmosphere
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure x86
+        run: cmake -S . -B build -A Win32
+
+      - name: Build Release
+        run: cmake --build build --config Release
+
+      - name: Upload ASI
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinterAtmosphere-ASI
+          path: build/Release/WinterAtmosphere.asi
+          if-no-files-found: error
