@@ -1,0 +1,1 @@
+Trigger SnowFX build after adding the source restoration step.
