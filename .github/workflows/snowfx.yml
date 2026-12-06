@@ -10,6 +10,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Restore compressed source
+        shell: pwsh
+        run: |
+          $encoded = Get-Content -Raw SnowFX.cpp.gz.b64
+          [IO.File]::WriteAllBytes("SnowFX.cpp.gz", [Convert]::FromBase64String($encoded))
+          $inputFile = [IO.File]::OpenRead("SnowFX.cpp.gz")
+          $outputFile = [IO.File]::Create("SnowFX.cpp")
+          $gzip = [IO.Compression.GzipStream]::new($inputFile, [IO.Compression.CompressionMode]::Decompress)
+          try { $gzip.CopyTo($outputFile) }
+          finally { $gzip.Dispose(); $outputFile.Dispose(); $inputFile.Dispose() }
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x86
