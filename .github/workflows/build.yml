@@ -53,7 +53,7 @@ jobs:
           $s = $s.Replace('dev->SetPixelShaderConstantF(0, &pc[0][0], 3);', 'dev->SetPixelShaderConstantF(0, &pc[0][0], 4);')
           [IO.File]::WriteAllText($p, $s, [Text.Encoding]::UTF8)
           $ini = [IO.File]::ReadAllText("SnowFX.ini")
-          $ini = $ini.Replace("Gray=0.35`n", "Gray=0.35`n; strength of snow on green foliage textures (grass and leaves), 0..1`nFoliage=1.0`n")
+          $ini = [regex]::Replace($ini, '(?m)^Gray=0\.35\r?$', "Gray=0.35`r`n; strength of snow on green foliage textures (grass and leaves), 0..1`r`nFoliage=1.0")
           [IO.File]::WriteAllText("SnowFX.ini", $ini, [Text.Encoding]::UTF8)
           if (-not $s.Contains('greenMask * LF.x')) { throw "Foliage shader patch did not apply" }
           if (-not $s.Contains('g_cfg.foliage')) { throw "Foliage config patch did not apply" }
