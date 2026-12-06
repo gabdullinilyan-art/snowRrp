@@ -28,10 +28,26 @@ jobs:
           $p = "SnowFX.cpp"
           $s = [IO.File]::ReadAllText($p)
           $s = $s.Replace('float cover = 0.82f, grass = 1.0f, ground = 0.9f, gray = 0.35f;', 'float cover = 0.82f, grass = 1.0f, ground = 0.9f, gray = 0.35f, foliage = 1.0f;')
-          $s = $s.Replace('"Gray=0.35\n"\n"\n[Look]\n"', '"Gray=0.35\n"\n"; strength of snow on green foliage textures (grass and leaves), 0..1\n"\n"Foliage=1.0\n"\n"\n[Look]\n"')
           $s = $s.Replace('    c.gray = GetF("Cover", "Gray", 0.35f);', '    c.gray = GetF("Cover", "Gray", 0.35f);' + "`n" + '    c.foliage = GetF("Cover", "Foliage", 1.0f);' + "`n" + '    if (c.foliage < 0.0f) c.foliage = 0.0f;' + "`n" + '    if (c.foliage > 1.0f) c.foliage = 1.0f;')
-          $s = $s.Replace('"  float m = smoothstep(P.y, P.z, nz) * P.x;\n"', '"  float flatSnow = smoothstep(P.y, P.z, nz);\n"\n"  // Green texture mask also catches upright tree and leaf cards.\n"\n"  float greenMask = saturate((t.g - max(t.r, t.b)) * 5.0) * saturate((t.g - 0.16) * 3.2);\n"\n"  greenMask *= saturate((0.98 - t.r) * 2.0) * saturate((t.a - 0.08) * 5.0);\n"\n"  float m = saturate(max(flatSnow, greenMask * LF.x)) * P.x;\n"')
-          $s = $s.Replace('"float4 FD : register(c2);\n"   // fog start, fog end\n"', '"float4 FD : register(c2);\n"   // fog start, fog end\n"\n"float4 LF : register(c3);\n"   // foliage snow strength\n"')
+          $oldShader = @'
+          "  float m = smoothstep(P.y, P.z, nz) * P.x;\n"
+          '@
+          $newShader = @'
+          "  float flatSnow = smoothstep(P.y, P.z, nz);\n"
+          "  // Green texture mask also catches upright tree and leaf cards.\n"
+          "  float greenMask = saturate((t.g - max(t.r, t.b)) * 5.0) * saturate((t.g - 0.16) * 3.2);\n"
+          "  greenMask *= saturate((0.98 - t.r) * 2.0) * saturate((t.a - 0.08) * 5.0);\n"
+          "  float m = saturate(max(flatSnow, greenMask * LF.x)) * P.x;\n"
+          '@
+          $s = $s.Replace($oldShader.Trim(), $newShader.Trim())
+          $oldConst = @'
+          "float4 FD : register(c2);\n"   // fog start, fog end
+          '@
+          $newConst = @'
+          "float4 FD : register(c2);\n"   // fog start, fog end
+          "float4 LF : register(c3);\n"   // foliage snow strength
+          '@
+          $s = $s.Replace($oldConst.Trim(), $newConst.Trim())
           $s = $s.Replace('float pc[3][4] = {', 'float pc[4][4] = {')
           $s = $s.Replace('{ fstart, fend, 0, 0 } };', '{ fstart, fend, 0, 0 },' + "`n" + '            { g_cfg.foliage, 0, 0, 0 } };')
           $s = $s.Replace('dev->SetPixelShaderConstantF(0, &pc[0][0], 3);', 'dev->SetPixelShaderConstantF(0, &pc[0][0], 4);')
