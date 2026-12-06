@@ -1,26 +1,38 @@
-name: Build WinterAtmosphere
+name: Build SnowFX ASI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ build-snowfx ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-2022
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure x86
-        run: cmake -S . -B build -A Win32
-
-      - name: Build Release
-        run: cmake --build build --config Release
-
-      - name: Upload ASI
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+      - name: Decode source
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String((Get-Content SnowFX.cpp.gz.b64 -Raw))
+          [IO.File]::WriteAllBytes("$PWD/source.gz", $bytes)
+          $input = [IO.File]::OpenRead("$PWD/source.gz")
+          $gzip = [IO.Compression.GzipStream]::new($input, [IO.Compression.CompressionMode]::Decompress)
+          $output = [IO.File]::Create("$PWD/SnowFX.cpp")
+          $gzip.CopyTo($output)
+          $output.Close()
+          $gzip.Close()
+          $input.Close()
+      - uses: ilammy/msvc-dev-cmd@v1
         with:
-          name: WinterAtmosphere-ASI
-          path: build/Release/WinterAtmosphere.asi
-          if-no-files-found: error
+          arch: x86
+      - name: Compile SnowFX
+        shell: cmd
+        run: |
+          cl /nologo /O2 /LD /EHsc /MT /std:c++17 /utf-8 SnowFX.cpp /Fe:SnowFX.dll /link user32.lib d3d9.lib
+          copy /Y SnowFX.dll SnowFX.asi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnowFX
+          path: |
+            SnowFX.asi
+            SnowFX.ini
